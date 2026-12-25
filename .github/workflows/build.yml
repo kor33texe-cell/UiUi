@@ -1,0 +1,68 @@
+name: Build UiUi Android Gallery
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit of ktiays/UiUi"
+        default: "main"
+      gradle:
+        description: "Gradle version (empty = auto)"
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout UiUi
+        uses: actions/checkout@v4
+        with:
+          repository: ktiays/UiUi
+          ref: ${{ inputs.ref }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Fetch IPR
+        run: python3 script/fetch_ipr.py
+
+      - name: Show build config and pick Gradle
+        id: cfg
+        run: |
+          cd KitGallery/Android
+          cat settings.gradle build.gradle app/build.gradle
+          V="${{ inputs.gradle }}"
+          if [ -z "$V" ]; then
+            if grep -Eq "(com\.android|gradle:).*[^0-9.]9\.[0-9]+\.[0-9]+" build.gradle settings.gradle; then
+              V=9.4.1
+            else
+              V=8.13
+            fi
+          fi
+          echo "gradle=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.cfg.outputs.gradle }}
+
+      - name: Build debug APK
+        working-directory: KitGallery/Android
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          gradle :app:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: uiui-kitgallery-debug
+          path: KitGallery/Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
