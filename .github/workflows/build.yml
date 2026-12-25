@@ -51,6 +51,21 @@ jobs:
         with:
           gradle-version: ${{ steps.cfg.outputs.gradle }}
 
+      - name: Optimize native code
+        run: |
+          cat >> KitGallery/Android/app/build.gradle <<'GRADLE'
+
+          android {
+              buildTypes {
+                  debug {
+                      externalNativeBuild {
+                          cmake { arguments "-DCMAKE_BUILD_TYPE=RelWithDebInfo" }
+                      }
+                  }
+              }
+          }
+          GRADLE
+
       - name: Build debug APK
         working-directory: KitGallery/Android
         run: |
@@ -63,4 +78,3 @@ jobs:
           name: uiui-kitgallery-debug
           path: KitGallery/Android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          
