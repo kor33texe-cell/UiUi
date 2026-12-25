@@ -28,9 +28,6 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Fetch IPR
         run: python3 script/fetch_ipr.py
 
@@ -57,7 +54,7 @@ jobs:
       - name: Build debug APK
         working-directory: KitGallery/Android
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           gradle :app:assembleDebug --stacktrace
 
       - name: Upload APK
@@ -66,3 +63,4 @@ jobs:
           name: uiui-kitgallery-debug
           path: KitGallery/Android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          
